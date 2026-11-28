@@ -35,8 +35,7 @@ import { normalizeDiceExtras, normalizeSymbols, normalizeLevels, normalizeSpend,
 export const STAT_ROLES = ['strength', 'agility', 'mind', 'health', 'will', 'perception'];
 
 /**
- * The only built-in pack (Roll Dice ships no game system of its own): no defense names, no stat names, no criticals,
- * no modifiers. Every key a game needs is written in the pack itself; missing keys come from here.
+ * The empty built-in pack: no defense names, no stat names, no criticals, no modifiers. Every key a game needs is written in the pack itself; missing keys come from here.
  */
 export const BLANK = {
     id: 'blank',
@@ -55,10 +54,41 @@ export const BLANK = {
     labels: { value: 'value', target: 'target', passive: 'defense' },
 };
 
-/** The pack new installs start with. */
-export const DEFAULT_PACK = BLANK;
+/**
+ * Core d100: the default game system (it matches the character sheet's and Combat Mode's "Core rules").
+ * Roll 1d100 at or under the skill. Attributes (Body, Mind, Personality: 1-10, 5 = average) roll at score x 5.
+ * 01 is a critical success (double damage), 100 a fumble. No defense roll: the target's Defense (from its armor:
+ * 0, 10, 15 or 20) comes off the attacker's skill; reactions (block, parry, dodge…) are Combat Mode effects.
+ */
+export const CORE_D100 = {
+    id: 'core-d100',
+    name: 'Core d100',
+    dice: { count: 1, die: 100 },
+    test: 'under',
+    crit: { mode: 'total', success: '1', failure: '100', successMax: '', failureMin: '', effect: 'double' },
+    defense: { model: 'passive', names: [], retreat: false, passiveName: 'Defense', passiveBase: 0, passiveStat: '' },
+    armor: 'class',
+    damage: { multipliers: false, bonus: { melee: '', ranged: '' } },
+    stats: {
+        strength: ['Body'],
+        agility: ['Body'],
+        health: ['Body'],
+        mind: ['Mind'],
+        perception: ['Mind'],
+        will: ['Mind'],
+        presence: ['Personality'],
+    },
+    statMod: 'score * 5',
+    checks: { easy: 20, normal: 0, hard: -20 },
+    caps: { situation: 40, judge: 20 },
+    aim: null,
+    labels: { value: 'skill', target: 'target', passive: 'Defense' },
+};
 
-export const BUILT_IN = [BLANK];
+/** The pack new installs start with. */
+export const DEFAULT_PACK = CORE_D100;
+
+export const BUILT_IN = [CORE_D100, BLANK];
 
 const num = (v, d) => (v === null || v === undefined || v === '' || !Number.isFinite(Number(v)) ? d : Number(v));
 const str = (v, d) => (v === null || v === undefined ? d : String(v));
@@ -79,7 +109,7 @@ function countMap(m, min) {
 }
 
 /**
- * `findBase(id)`: another pack by id (your own packs: Roll Dice ships only Blank), for a `base` that names one.
+ * `findBase(id)`: another pack by id (a built-in or one of your own packs), for a `base` that names one.
  * It returns that pack normalized, or null.
  */
 export function normalizePack(p, findBase = null) {

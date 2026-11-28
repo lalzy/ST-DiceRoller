@@ -23,9 +23,9 @@ test('flat damage rolls no dice', () => {
     assert.equal(t, 'Kick Damage vs Mira (3 cr, armor 1): 3 cr → 2 penetrating = 2 injury');
 });
 
-test('only Blank is built in (the default); a full pack still normalizes to itself', () => {
-    assert.equal(DEFAULT_PACK.id, 'blank');
-    assert.deepEqual(BUILT_IN.map(b => b.id), ['blank']);
+test('Core d100 is the default, Blank the other built-in; a full pack still normalizes to itself', () => {
+    assert.equal(DEFAULT_PACK.id, 'core-d100');
+    assert.deepEqual(BUILT_IN.map(b => b.id), ['core-d100', 'blank']);
     const p = normalizePack(GENERIC);
     assert.deepEqual(p.dice, { count: 3, die: 6 });
     assert.equal(p.test, 'under');

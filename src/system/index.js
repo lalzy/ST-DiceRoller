@@ -38,7 +38,7 @@ const customEntries = () => Object.entries(templateStore().items).filter(([id, t
 /** One of your packs by id, with a `base` that names another of your packs read first (a chain of at most 5). */
 function customPack(id, depth = 0) {
     const hit = customEntries().find(([k]) => k === id);
-    if (!hit) return null;
+    if (!hit) { const b = BUILT_IN.find(p => p.id === id); return b ? normalizePack(structuredClone(b)) : null; }
     const [k, t] = hit;
     return normalizePack({ ...(t.rules && typeof t.rules === 'object' ? t.rules : {}), id: k, name: t.name }, depth < 5 ? (b) => (b === k ? null : customPack(b, depth + 1)) : null);
 }

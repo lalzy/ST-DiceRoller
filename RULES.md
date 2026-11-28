@@ -27,7 +27,7 @@ Rolls made **from a sheet** use the chat's game system pack instead of the dice,
 
 ## 2. Game system packs
 
-There is one built-in pack: **Blank** (`blank`). Roll Dice ships no game system of its own: write your pack (or import one) under Rules templates, starting from Blank. You choose a default pack for new chats and an optional pack for the open chat. A fight in Combat Mode keeps the pack it started with. A template id that no longer exists (such as the removed *Generic (default)*, *Classic 3d6* and *Generic d20*) falls back to Blank.
+There are two built-in packs: **Core d100** (`core-d100`, the default) and **Blank** (`blank`). Core d100 goes with the character sheet's and Combat Mode's *Core rules*: roll 1d100 at or under the skill; attributes (Body, Mind, Personality: 1-10) roll at score × 5; easy +20, hard −20; 01 is a critical success (double damage dice), 100 a fumble; no defense roll: the target's Defense (its armor) comes off the attacker's skill (`defense.model: "passive"`, `armor: "class"`). Write your own pack (or import one) under Rules templates, starting from either. You choose a default pack for new chats and an optional pack for the open chat. A fight in Combat Mode keeps the pack it started with. A template id that no longer exists (such as the removed *Generic (default)*, *Classic 3d6* and *Generic d20*) falls back to Core d100.
 
 ### Making a custom pack
 
@@ -37,7 +37,7 @@ There is one built-in pack: **Blank** (`blank`). Roll Dice ships no game system 
 
 When a pack is read:
 - Its `id` and `name` come from the template (the name you gave it); `id` and `name` written in the JSON are ignored.
-- **Missing keys come from a base pack.** `"base"` names it: the id of another of your own packs (e.g. `"my-3d6"`, a chain of at most 5), or `"none"` / `"blank"`. Without `base`, missing keys come from Blank (with the pack's own `test`): no defense names, no stat names, no criticals, no check modifiers, a passive defense of 0. Write every key your game needs, or base a variant on a pack you already wrote.
+- **Missing keys come from a base pack.** `"base"` names it: the id of another of your own packs (e.g. `"my-3d6"`, a chain of at most 5) or `"core-d100"`, or `"none"` / `"blank"`. Without `base`, missing keys come from Blank (with the pack's own `test`): no defense names, no stat names, no criticals, no check modifiers, a passive defense of 0. Write every key your game needs, or base a variant on a pack you already wrote.
 - **The list under the box** (*Every key, with what the base fills in*) shows the pack as it is used, with every inherited key. Open it to see what your template gets from its base.
 - Bad values fall back to the base pack's value without a warning. The pack is stored as you wrote it.
 
