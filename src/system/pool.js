@@ -235,6 +235,15 @@ export function levelOf(p, margin, value, target) {
     return ranked.find(x => margin >= x.at)?.name || '';
 }
 
+/** How high a result's level stands among the pack's levels for that roll: 1 = the lowest, 0 = no level. */
+export function levelRank(p, margin, value, target) {
+    const list = Array.isArray(p.levels) ? p.levels : [];
+    const vars = { VALUE: Number(value) || 0, TARGET: Number(target) || 0 };
+    const ranked = list.map(x => ({ name: x.name, at: evalVars(x.atLeast, vars) })).filter(x => x.at !== null).sort((a, b) => b.at - a.at);
+    const i = ranked.findIndex(x => margin >= x.at);
+    return i < 0 ? 0 : ranked.length - i;
+}
+
 /** Short text of how a pack rolls: "3d6", "4d3 (faces -1 0 1)", "a pool of d6 (value)", "mixed pool: ability, …". */
 export function diceText(p) {
     const d = p?.dice || {};

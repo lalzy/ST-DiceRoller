@@ -3,8 +3,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { normalizePack } from '../src/system/packs.js';
 import { read, chance, critLists } from '../src/system/resolve.js';
+import { CLASSIC_3D6 } from './fixtures/packs.mjs';
 
-const P = normalizePack({ id: 'skill-crits', base: 'classic-3d6', crit: { mode: 'total', success: '', failure: '',
+const P = normalizePack({ id: 'skill-crits', base: CLASSIC_3D6, crit: { mode: 'total', success: '', failure: '',
     successMax: '4 + min(2, max(0, {SKILL} - 14))', failureMin: 'min(17 + min(1, max(0, {SKILL} - 15)), {SKILL} + 10)' } });
 const crit = (sum, skill) => read(P, [sum], skill).crit;
 

@@ -1,5 +1,5 @@
-import { getPack, defaultPackId, setDefaultPack, chatPackId, setChatPack, templateStore, packRules } from '../system/index.js';
-import { BUILT_IN, CLASSIC_3D6 } from '../system/packs.js';
+import { getPack, defaultPackId, setDefaultPack, chatPackId, setChatPack, templateStore, packRules, findPack } from '../system/index.js';
+import { BUILT_IN, BLANK, normalizePack } from '../system/packs.js';
 import { diceText, isPool } from '../system/pool.js';
 import { mountRulesTemplates } from './rulesTemplates.js';
 
@@ -32,9 +32,9 @@ export function bindSystem(box) {
     };
     const block = mountRulesTemplates(box.querySelector('.rd-sys-templates'), {
         prefix: 'rd',
-        intro: 'The active template is the game system for new chats; "This chat uses" can pick another one for the open chat. Missing keys are filled in from the built-in pack a template is closest to.',
+        intro: 'The active template is the game system for new chats; "This chat uses" can pick another one for the open chat. Roll Dice ships no game system: missing keys are filled in from Blank, or from another of your packs that "base" names by its id. The list under the box shows every key as it is used.',
         builtIns: BUILT_INS,
-        newRules: () => packRules(CLASSIC_3D6),
+        newRules: () => packRules(BLANK),
         store: templateStore,
         save: () => SillyTavern.getContext().saveSettingsDebounced(),
         validate: (rules) => {
@@ -46,6 +46,9 @@ export function bindSystem(box) {
         },
         apply: (_rules, id) => { setDefaultPack(id); showSummary(); return ''; },
         exportName: 'roll-dice-system',
+        // the pack as it is used: what "base" fills in shows here (base: "none" fills in nothing a game would notice)
+        inherited: (rules) => packRules(normalizePack(rules, findPack)),
+        inheritedLabel: 'Every key, with what the base fills in',
         chatRow: { label: 'This chat uses', get: chatPackId, set: (id) => { setChatPack(id); showSummary(); } },
     });
     // the chat's choice changes when another chat opens

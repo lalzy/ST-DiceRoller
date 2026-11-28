@@ -3,7 +3,7 @@ import { rollDie as cryptoDie } from '../rolls/dice.js';
 import { parseTotals } from '../rolls/verdict.js';
 import { normalizePack } from './packs.js';
 import { evalSkillFormula } from './formula.js';
-import { isExtended, isPool, poolSpec, readPool, levelOf, evalVars, diceText, spendable } from './pool.js';
+import { isExtended, isPool, poolSpec, readPool, levelOf, levelRank, evalVars, diceText, spendable } from './pool.js';
 
 export { diceText };
 
@@ -60,7 +60,8 @@ export function test(pack, value, opts = {}) {
 /** The pack's result level ('' when none) added to a result. */
 function withLevel(p, r) {
     const level = levelOf(p, r.margin, r.value, r.target);
-    return level ? { ...r, level } : r;
+    // rank: how high the level stands (1 = the lowest), for packs whose opposed rolls compare levels (defense.compare)
+    return level ? { ...r, level, rank: levelRank(p, r.margin, r.value, r.target) } : r;
 }
 
 /**
@@ -260,9 +261,11 @@ export function evalStatMod(formula, score) {
     } catch { return Number(score) || 0; }
 }
 
-/** The number a pack rolls with for an attribute score (e.g. 14 → +2 in a d20 pack, 14 in a 3d6 pack). */
-export function statMod(pack, score) {
+/** The number a pack rolls with for an attribute score (e.g. 14 → +2 in a d20 pack, 14 in a 3d6 pack); `name`: the stat's name. */
+export function statMod(pack, score, name = '') {
     const p = pack?.test ? pack : normalizePack(pack);
+    // a stat the pack lists as already a modifier (pack.modStats) is used as it is
+    if (name && (p.modStats || []).includes(String(name).trim().toLowerCase())) return Number(score) || 0;
     return evalStatMod(p.statMod, score);
 }
 

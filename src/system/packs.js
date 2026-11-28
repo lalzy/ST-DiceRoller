@@ -9,7 +9,7 @@
 //             critical success, at or above failureMin a critical failure, on top of the lists (e.g. "4 + min(2, max(0, {SKILL} - 14))")
 //             total: the dice sum is checked against the lists; natural: the face of the first die is
 //             effect on a critical hit: 'none' | 'double' (damage dice twice) | 'max' (dice at max) | 'nodefense'
-//   defense   { model: 'active' | 'passive', names, retreat, passiveName, passiveBase, passiveStat, against }
+//   defense   { model: 'active' | 'passive' | 'opposed', ties, compare ('total' | 'levels'), names, retreat, passiveName, passiveBase, passiveStat, against }
 //             active: the defender rolls one of `names` (matched on the sheet); passive: the attack must reach a
 //             fixed number (sheet `ac`, else passiveBase + the stat modifier of passiveStat)
 //             against: { melee: [names], ranged: [names] } which defenses work against melee / ranged attacks
@@ -23,6 +23,7 @@
 //             any role names, and no others are added. The engine's own uses (strength, agility, mind, health, will, perception)
 //             are only filled in from the built-in pack when the pack leaves `stats` out.
 //   statMod   formula on `score` turning an attribute into the number rolled with ('score' = use it as is)
+//   modStats  [stat names] already modifiers: statMod leaves them as they are
 //   checks    { easy, normal, hard }: modifiers (under) or target numbers (over) for plain checks
 //   caps      { situation, judge }: the most free-form situation modifiers / an LLM judgement may add, either way
 //   aim       bonus for aiming (null = use the Combat rules value)
@@ -33,89 +34,31 @@ import { normalizeDiceExtras, normalizeSymbols, normalizeLevels, normalizeSpend,
 
 export const STAT_ROLES = ['strength', 'agility', 'mind', 'health', 'will', 'perception'];
 
-export const CLASSIC_3D6 = {
-    id: 'classic-3d6',
-    name: 'Classic 3d6',
-    dice: { count: 3, die: 6 },
-    test: 'under',
-    crit: { mode: 'none', success: '', failure: '', successMax: '', failureMin: '', effect: 'none' },
-    defense: { model: 'active', names: ['dodge', 'parry', 'block'], retreat: false, passiveName: 'defense', passiveBase: 10, passiveStat: 'agility' },
-    armor: 'reduce',
-    damage: { multipliers: true, bonus: { melee: '', ranged: '' } },
-    stats: {
-        strength: ['Strength', 'Str'],
-        agility: ['Agility', 'Agi', 'Dexterity', 'Dex'],
-        mind: ['Mind', 'Intellect', 'Int'],
-        health: ['Health', 'Body', 'Constitution', 'Con'],
-        will: ['Will', 'Resolve'],
-        perception: ['Perception', 'Awareness'],
-    },
-    statMod: 'score',
-    checks: { easy: 3, normal: 0, hard: -3 },
-    caps: { situation: 6, judge: 4 },
-    aim: null,
-    labels: { value: 'skill', target: 'target', passive: 'defense' },
-};
-
-export const GENERIC_D20 = {
-    id: 'generic-d20',
-    name: 'Generic d20',
-    dice: { count: 1, die: 20 },
-    test: 'over',
-    crit: { mode: 'natural', success: '20', failure: '1', successMax: '', failureMin: '', effect: 'double' },
-    defense: { model: 'passive', names: [], retreat: false, passiveName: 'AC', passiveBase: 10, passiveStat: 'agility' },
-    armor: 'class',
-    damage: { multipliers: false, bonus: { melee: 'strength', ranged: 'agility' } },
-    stats: {
-        strength: ['Strength', 'Str'],
-        agility: ['Agility', 'Agi', 'Dexterity', 'Dex'],
-        mind: ['Mind', 'Intellect', 'Int'],
-        health: ['Health', 'Body', 'Constitution', 'Con'],
-        will: ['Will', 'Resolve'],
-        perception: ['Perception', 'Awareness'],
-    },
-    statMod: 'floor((score - 10) / 2)',
-    checks: { easy: 10, normal: 15, hard: 20 },
-    caps: { situation: 5, judge: 4 },
-    aim: 2,
-    labels: { value: 'bonus', target: 'DC', passive: 'AC' },
-};
-
 /**
- * The default pack: made to match the character sheet's "Generic (default)" rule set (attributes Body / Agility / Mind /
- * Spirit as target numbers, 10 = average; Dodge, Parry and Block as defenses; armor that soaks damage; wound multipliers).
- * Every value is meant to be edited: duplicate it in Rules templates.
+ * The only built-in pack (Roll Dice ships no game system of its own): no defense names, no stat names, no criticals,
+ * no modifiers. Every key a game needs is written in the pack itself; missing keys come from here.
  */
-export const GENERIC = {
-    id: 'generic-default',
-    name: 'Generic (default)',
-    dice: { count: 3, die: 6 },
-    test: 'under',
-    crit: { mode: 'total', success: '3-4', failure: '17-18', successMax: '', failureMin: '', effect: 'none' },
-    defense: { model: 'active', names: ['dodge', 'parry', 'block'], retreat: false, passiveName: 'defense', passiveBase: 10, passiveStat: 'agility',
-        against: { melee: ['dodge', 'parry', 'block'], ranged: ['dodge', 'block'] } },
+export const BLANK = {
+    id: 'blank',
+    name: 'Blank',
+    dice: { count: 1, die: 6 },
+    test: 'over',
+    crit: { mode: 'none', success: '', failure: '', successMax: '', failureMin: '', effect: 'none' },
+    defense: { model: 'passive', names: [], retreat: false, passiveName: 'defense', passiveBase: 0, passiveStat: '' },
     armor: 'reduce',
-    damage: { multipliers: true, bonus: { melee: '', ranged: '' } },
-    stats: {
-        strength: ['Body', 'BOD'],
-        agility: ['Agility', 'AGI'],
-        mind: ['Mind', 'MND'],
-        spirit: ['Spirit', 'SPI'],
-        health: ['Body', 'BOD'],
-        will: ['Will', 'Mind', 'MND'],
-        perception: ['Perception', 'Mind', 'MND'],
-    },
+    damage: { multipliers: false, bonus: { melee: '', ranged: '' } },
+    stats: {},
     statMod: 'score',
-    checks: { easy: 3, normal: 0, hard: -3 },
-    caps: { situation: 6, judge: 4 },
+    checks: { easy: 0, normal: 0, hard: 0 },
+    caps: { situation: 0, judge: 0 },
     aim: null,
-    labels: { value: 'skill', target: 'target', passive: 'defense' },
+    labels: { value: 'value', target: 'target', passive: 'defense' },
 };
 
 /** The pack new installs start with. */
-export const DEFAULT_PACK = GENERIC;
+export const DEFAULT_PACK = BLANK;
 
-export const BUILT_IN = [GENERIC, CLASSIC_3D6, GENERIC_D20];
+export const BUILT_IN = [BLANK];
 
 const num = (v, d) => (v === null || v === undefined || v === '' || !Number.isFinite(Number(v)) ? d : Number(v));
 const str = (v, d) => (v === null || v === undefined ? d : String(v));
@@ -135,9 +78,16 @@ function countMap(m, min) {
         .map(([k, v]) => [String(k).toLowerCase().trim(), min === null ? Number(v) : Math.max(min, Math.floor(Number(v)))]));
 }
 
-export function normalizePack(p) {
+/**
+ * `findBase(id)`: another pack by id (your own packs: Roll Dice ships only Blank), for a `base` that names one.
+ * It returns that pack normalized, or null.
+ */
+export function normalizePack(p, findBase = null) {
     const src = p && typeof p === 'object' ? p : {};
-    const base = src.test === 'over' || src.base === GENERIC_D20.id ? GENERIC_D20 : CLASSIC_3D6;
+    // base: the pack the missing keys come from: a whole pack object, another pack's id, else Blank (with the pack's test)
+    const named = typeof src.base === 'string' && src.base && !['none', 'blank'].includes(src.base) && typeof findBase === 'function' ? findBase(src.base) : null;
+    const base = src.base && typeof src.base === 'object' ? src.base
+        : named || { ...BLANK, test: src.test === 'under' ? 'under' : 'over' };
     const d = src.dice || {};
     const c = src.crit || {};
     const df = src.defense || {};
@@ -161,6 +111,9 @@ export function normalizePack(p) {
             model: oneOf(df.model, ['active', 'passive', 'opposed'], base.defense.model),
             // opposed: who wins a tie between the attack and the defense roll
             ties: oneOf(df.ties, ['defender', 'attacker'], 'defender'),
+            // opposed: what decides between the attack and the defense roll: 'total' (the totals, or margins under a
+            // roll-under test) or 'levels' (the higher result level wins; the margins decide a tie)
+            compare: oneOf(df.compare, ['total', 'levels'], base.defense.compare || 'total'),
             names: (Array.isArray(df.names) ? df.names : base.defense.names).map(x => String(x).toLowerCase().trim()).filter(Boolean),
             retreat: typeof df.retreat === 'boolean' ? df.retreat : base.defense.retreat,
             passiveName: str(df.passiveName, base.defense.passiveName),
@@ -185,6 +138,8 @@ export function normalizePack(p) {
         },
         stats: {},
         statMod: str(src.statMod, base.statMod).trim() || 'score',
+        // stats that already are the number rolled with (a "Proficiency" or "Attack bonus" stat): statMod leaves them as they are
+        modStats: (Array.isArray(src.modStats) ? src.modStats : Array.isArray(base.modStats) ? base.modStats : []).map(x => String(x).trim().toLowerCase()).filter(Boolean),
         checks: {
             easy: num(src.checks?.easy, base.checks.easy),
             normal: num(src.checks?.normal, base.checks.normal),

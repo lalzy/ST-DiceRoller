@@ -1,8 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { CLASSIC_3D6, GENERIC_D20, normalizePack } from '../src/system/packs.js';
+import { normalizePack } from '../src/system/packs.js';
 import { read, test as check, describe, chance, statMod, statScore, statRole, evalStatMod } from '../src/system/resolve.js';
 import { buildRollText } from '../src/rolls/rollText.js';
+import { CLASSIC_3D6, GENERIC_D20 } from './fixtures/packs.mjs';
 
 const classic = normalizePack({ ...CLASSIC_3D6, crit: { mode: 'total', success: '3-4', failure: '17-18' } });
 const plain = normalizePack(CLASSIC_3D6);

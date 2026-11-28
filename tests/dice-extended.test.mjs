@@ -1,6 +1,7 @@
 // Extended dice in a pack: custom faces, pools sized by the value, kept dice and bonus / penalty dice, mixed kinds of
 // dice with symbols that cancel, symbol criticals, and named result levels. All pack data here is made up.
 import test from 'node:test';
+import { CLASSIC_3D6, GENERIC_D20, GENERIC } from './fixtures/packs.mjs';
 import assert from 'node:assert/strict';
 import { normalizePack } from '../src/system/packs.js';
 import { test as check, describe, chance, critLists } from '../src/system/resolve.js';
@@ -9,7 +10,7 @@ import { diceText } from '../src/system/pool.js';
 const seq = (...faces) => { const q = [...faces]; return () => { if (!q.length) throw new Error('out of dice'); return q.shift(); }; };
 
 test('faces: four three-sided dice worth -1, 0, +1, plus the bonus, vs the target', () => {
-    const p = normalizePack({ test: 'over', dice: { count: 4, die: 3, faces: [-1, 0, 1] }, crit: { mode: 'none' }, checks: { normal: 0 } });
+    const p = normalizePack({ base: GENERIC_D20, test: 'over', dice: { count: 4, die: 3, faces: [-1, 0, 1] }, crit: { mode: 'none' }, checks: { normal: 0 } });
     const r = check(p, 2, { dc: 3, roll: seq(3, 3, 2, 1) }); // +1 +1 0 -1 = 1, + 2 = 3
     assert.equal(r.sum, 1);
     assert.equal(r.total, 3);
@@ -20,7 +21,7 @@ test('faces: four three-sided dice worth -1, 0, +1, plus the bonus, vs the targe
 });
 
 test('pool: the value is the number of dice; faces count hits', () => {
-    const p = normalizePack({ test: 'over', dice: { die: 6, pool: '{VALUE}', faces: [0, 0, 0, 0, 1, 1] }, crit: { mode: 'none' }, checks: { normal: 1 } });
+    const p = normalizePack({ base: GENERIC_D20, test: 'over', dice: { die: 6, pool: '{VALUE}', faces: [0, 0, 0, 0, 1, 1] }, crit: { mode: 'none' }, checks: { normal: 1 } });
     assert.equal(p.test, 'over');
     const r = check(p, 5, { dc: 2, roll: seq(6, 5, 1, 2, 3) });
     assert.equal(r.dice.length, 5);
@@ -34,15 +35,15 @@ test('pool: the value is the number of dice; faces count hits', () => {
 });
 
 test('keep: bonus dice keep the best, penalty dice the worst (best = high for over, low for under)', () => {
-    const over = normalizePack({ test: 'over', dice: { count: 1, die: 20 }, crit: { mode: 'natural', success: '20', failure: '1' } });
+    const over = normalizePack({ base: GENERIC_D20, test: 'over', dice: { count: 1, die: 20 }, crit: { mode: 'natural', success: '20', failure: '1' } });
     assert.equal(check(over, 0, { dc: 10, extra: 1, roll: seq(4, 17) }).total, 17);
     assert.equal(check(over, 0, { dc: 10, extra: -1, roll: seq(4, 17) }).total, 4);
     assert.equal(check(over, 0, { dc: 10, extra: 1, roll: seq(20, 3) }).crit, 'success');
-    const under = normalizePack({ test: 'under', dice: { count: 1, die: 100 }, crit: { mode: 'none' } });
+    const under = normalizePack({ base: CLASSIC_3D6, test: 'under', dice: { count: 1, die: 100 }, crit: { mode: 'none' } });
     assert.equal(check(under, 50, { extra: 1, roll: seq(80, 30) }).total, 30);
     assert.equal(check(under, 50, { extra: -1, roll: seq(80, 30) }).total, 80);
     // a pack that always keeps some of its dice
-    const three = normalizePack({ test: 'over', dice: { count: 4, die: 6, keep: 3 }, crit: { mode: 'none' } });
+    const three = normalizePack({ base: GENERIC_D20, test: 'over', dice: { count: 4, die: 6, keep: 3 }, crit: { mode: 'none' } });
     const r = check(three, 0, { dc: 10, roll: seq(1, 6, 4, 5) });
     assert.equal(r.total, 15);
     assert.match(describe(r, three), /^\(1\) 6 4 5 → 15/);
@@ -52,6 +53,7 @@ test('mixed pool: kinds of dice sized by the value and the DC, symbols cancel, s
     const plus = [{}, { hit: 1 }, { hit: 1 }, { boon: 1 }, { hit: 1, boon: 1 }, { star: 1, hit: 1 }];
     const minus = [{}, { miss: 1 }, { miss: 1 }, { bane: 1 }, { miss: 1, bane: 1 }, { doom: 1, miss: 1 }];
     const p = normalizePack({
+        base: GENERIC_D20,
         test: 'over',
         dice: { need: '1', kinds: { good: { die: 6, faces: plus, count: '{VALUE}' }, bad: { die: 6, faces: minus, count: '{DC}' } } },
         symbols: { total: 'hit', cancel: [['hit', 'miss'], ['boon', 'bane']] },
@@ -71,7 +73,7 @@ test('mixed pool: kinds of dice sized by the value and the DC, symbols cancel, s
 });
 
 test('levels: named results by margin, best first', () => {
-    const p = normalizePack({ test: 'under', dice: { count: 1, die: 100 }, crit: { mode: 'none' }, levels: [{ name: 'hard', atLeast: '{VALUE} - floor({VALUE} / 2)' }, { name: 'extreme', atLeast: '{VALUE} - floor({VALUE} / 5)' }, { name: 'regular', atLeast: '0' }] });
+    const p = normalizePack({ base: CLASSIC_3D6, test: 'under', dice: { count: 1, die: 100 }, crit: { mode: 'none' }, levels: [{ name: 'hard', atLeast: '{VALUE} - floor({VALUE} / 2)' }, { name: 'extreme', atLeast: '{VALUE} - floor({VALUE} / 5)' }, { name: 'regular', atLeast: '0' }] });
     assert.equal(check(p, 60, { roll: seq(50) }).level, 'regular');
     assert.equal(check(p, 60, { roll: seq(30) }).level, 'hard');
     assert.equal(check(p, 60, { roll: seq(12) }).level, 'extreme');
@@ -80,7 +82,7 @@ test('levels: named results by margin, best first', () => {
 });
 
 test('plain packs roll exactly as before', () => {
-    const p = normalizePack({ test: 'under', dice: { count: 3, die: 6 } });
+    const p = normalizePack({ base: CLASSIC_3D6, test: 'under', dice: { count: 3, die: 6 } });
     assert.deepEqual(p.dice, { count: 3, die: 6 });
     const r = check(p, 12, { roll: seq(4, 3, 2) });
     assert.equal(r.extended, undefined);
@@ -91,7 +93,7 @@ import { testRoll } from '../src/ui/popup/sheetPicker.js';
 import { buildRollText } from '../src/rolls/rollText.js';
 
 test('sheet rolls from the popup use the pack\'s own dice when it has extended dice', () => {
-    const p = normalizePack({ test: 'over', dice: { die: 6, pool: '{VALUE}', faces: [0, 0, 0, 0, 1, 1] }, crit: { mode: 'none' }, checks: { normal: 1 } });
+    const p = normalizePack({ base: GENERIC_D20, test: 'over', dice: { die: 6, pool: '{VALUE}', faces: [0, 0, 0, 0, 1, 1] }, crit: { mode: 'none' }, checks: { normal: 1 } });
     const { args } = testRoll(p, { prefix: '' }, { name: 'Sneak', target: 4 }, { dc: 2 });
     assert.ok(args.system);
     assert.equal(buildRollText(args, [6, 6, 1, 2]), 'Sneak Roll (a pool of d6 (faces 0 0 0 0 1 1) sized by the bonus): 6=1 6=1 1=0 2=0 → 2 vs DC 2 (Success)');
@@ -102,6 +104,7 @@ test('mixed pool: a count per kind from named variables and a modifier per kind 
     const big = [{}, { hit: 1 }, { hit: 2 }, { boon: 2 }, { hit: 1, boon: 1 }, { star: 1, hit: 1 }];
     const minus = [{}, { miss: 1 }, { miss: 1 }, { bane: 1 }, { miss: 1, bane: 1 }, { miss: 2 }];
     const p = normalizePack({
+        base: GENERIC_D20,
         test: 'over',
         dice: {
             need: '1', vars: ['CHAR', 'SKILL', 'UPGRADE'],

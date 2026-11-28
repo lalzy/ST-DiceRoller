@@ -34,8 +34,17 @@ export const templateStore = () => store().rulesTemplates;
 const save = () => ctx()?.saveSettingsDebounced?.();
 
 /** Built-in and custom packs: [{ id, name, builtIn }]. */
-const customPacks = () => Object.entries(templateStore().items).filter(([id, t]) => t && typeof t === 'object' && !BUILT_IN.some(b => b.id === id))
-    .map(([id, t]) => normalizePack({ ...(t.rules && typeof t.rules === 'object' ? t.rules : {}), id, name: t.name }));
+const customEntries = () => Object.entries(templateStore().items).filter(([id, t]) => t && typeof t === 'object' && !BUILT_IN.some(b => b.id === id));
+/** One of your packs by id, with a `base` that names another of your packs read first (a chain of at most 5). */
+function customPack(id, depth = 0) {
+    const hit = customEntries().find(([k]) => k === id);
+    if (!hit) return null;
+    const [k, t] = hit;
+    return normalizePack({ ...(t.rules && typeof t.rules === 'object' ? t.rules : {}), id: k, name: t.name }, depth < 5 ? (b) => (b === k ? null : customPack(b, depth + 1)) : null);
+}
+/** One of your packs by id (normalized), or null: what a `base` naming it fills in. */
+export const findPack = (id) => customPack(String(id || ''));
+const customPacks = () => customEntries().map(([id]) => customPack(id)).filter(Boolean);
 
 export function listPacks() {
     return [...BUILT_IN.map(p => ({ id: p.id, name: p.name, builtIn: true })), ...customPacks().map(p => ({ id: p.id, name: p.name, builtIn: false }))];

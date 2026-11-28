@@ -2,8 +2,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { buildMultiText, buildRollText, cleanGroups } from '../src/rolls/rollText.js';
-import { GENERIC, DEFAULT_PACK, BUILT_IN, normalizePack } from '../src/system/packs.js';
+import { DEFAULT_PACK, BUILT_IN, normalizePack } from '../src/system/packs.js';
 import { checkList, attackList, damageList, damageFor, testRoll, damageRoll } from '../src/ui/popup/sheetPicker.js';
+import { GENERIC, GENERIC_D20 } from './fixtures/packs.mjs';
 
 test('several dice groups, each with its own modifier', () => {
     const o = { skill: 'Attack', groups: [{ n: 3, die: 6, mod: 2 }, { n: 2, die: 3, mod: -1 }, { n: 1, die: 20, mod: 0 }], cmp: '>=', target: '20' };
@@ -22,9 +23,9 @@ test('flat damage rolls no dice', () => {
     assert.equal(t, 'Kick Damage vs Mira (3 cr, armor 1): 3 cr → 2 penetrating = 2 injury');
 });
 
-test('the default pack is built in and normalizes to itself', () => {
-    assert.equal(DEFAULT_PACK, GENERIC);
-    assert.equal(BUILT_IN[0].id, GENERIC.id);
+test('only Blank is built in (the default); a full pack still normalizes to itself', () => {
+    assert.equal(DEFAULT_PACK.id, 'blank');
+    assert.deepEqual(BUILT_IN.map(b => b.id), ['blank']);
     const p = normalizePack(GENERIC);
     assert.deepEqual(p.dice, { count: 3, die: 6 });
     assert.equal(p.test, 'under');
@@ -61,7 +62,7 @@ test('rolls are read through the pack', () => {
     assert.deepEqual([atk.count, atk.die, atk.cmp, atk.target], [3, 6, '<=', '11']);
     const dmg = damageRoll(p, CH, damageList(CH)[0], { vs: MIRA }).args;
     assert.deepEqual([dmg.damage.dr, dmg.damage.mult, dmg.damage.vs], [5, 1.5, 'Mira']);
-    const d20 = normalizePack({ test: 'over', armor: 'class', defense: { model: 'passive', passiveBase: 10 } });
+    const d20 = normalizePack({ base: GENERIC_D20, test: 'over', armor: 'class', defense: { model: 'passive', passiveBase: 10 } });
     assert.equal(damageRoll(d20, CH, damageList(CH)[0], { vs: MIRA }).args.damage.dr, 0); // armor class: no soak
     assert.equal(testRoll(d20, CH, attackList(CH)[0], { vs: { ...MIRA, ac: 14 }, tab: 'attack' }).args.target, '14');
 });
