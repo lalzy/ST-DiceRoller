@@ -14,8 +14,6 @@
 .roll-dice-sheet-info { justify-content: flex-end; opacity: .75; font-family: var(--monoFontFamily, monospace); font-size: .9em; padding-bottom: 6px; }
 
 /* Game system block */
-.roll-dice-settings-system { display: flex; flex-direction: column; gap: 4px; margin-top: 10px; }
-.roll-dice-settings-system textarea { font-family: monospace; font-size: 0.85em; width: 100%; }
 .rd-sys-summary { opacity: 0.8; }
 
 /* Roll popup (v1.5 layout) */

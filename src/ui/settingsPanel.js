@@ -2,7 +2,7 @@ import { PRESETS, PRESET_LABEL } from '../core/constants.js';
 import { esc } from '../core/html.js';
 import { settings, saveSettings } from '../core/settings.js';
 import { dieOptions, cmpOptions } from './options.js';
-import { systemBlock, bindSystem } from './systemPanel.js';
+import { mountSystem } from './systemPanel.js';
 
 function presetRow(p, s) {
     return `
@@ -53,7 +53,7 @@ function bindDamage(box) {
     box.querySelector('.rd-set-min-inj').addEventListener('input', (e) => { settings().damage.minInjury = e.target.value; saveSettings(); });
 }
 
-/** Extensions → Roll Dice drawer with per-preset defaults. */
+/** Extensions → Roll Dice drawer with per-preset defaults, and Roll Dice's tab of the TTRPG Rules drawer. */
 export function mountSettingsPanel() {
     if (document.getElementById('roll_dice_settings')) return;
     const host = document.getElementById('extensions_settings2') || document.getElementById('extensions_settings');
@@ -65,9 +65,9 @@ export function mountSettingsPanel() {
           <b>Roll Dice</b>
           <div class="inline-drawer-icon fa-solid fa-circle-chevron-down down"></div>
         </div>
-        <div class="inline-drawer-content">${PRESETS.map(p => presetRow(p, s)).join('')}${damageRow(s)}${systemBlock()}</div>
+        <div class="inline-drawer-content">${PRESETS.map(p => presetRow(p, s)).join('')}${damageRow(s)}<hr><small>Game system templates: Extensions → <b>TTRPG Rules</b> → Roll Dice.</small></div>
       </div>`);
     document.querySelectorAll('#roll_dice_settings .roll-dice-settings-preset').forEach(bindPreset);
     bindDamage(document.querySelector('#roll_dice_settings .roll-dice-settings-damage'));
-    bindSystem(document.querySelector('#roll_dice_settings .roll-dice-settings-system'));
+    mountSystem();
 }

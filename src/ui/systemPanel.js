@@ -13,24 +13,16 @@ function summary(p) {
 
 const BUILT_INS = BUILT_IN.map(p => ({ id: p.id, name: p.name, rules: packRules(p) }));
 
-/** "Game system" block in Extensions → Roll Dice. */
-export function systemBlock() {
-    return `
-      <div class="roll-dice-settings-system">
-        <b>Game system</b>
-        <small>Used when you roll from a character sheet, and by Combat Mode. Rolling by hand works as before.</small>
-        <div class="rd-sys-summary"><small></small></div>
-        <div class="rd-sys-templates"></div>
-      </div>`;
-}
-
-export function bindSystem(box) {
-    const summaryEl = box.querySelector('.rd-sys-summary small');
+/** Roll Dice's tab of the TTRPG Rules drawer: the game system templates, with this chat's system above them. */
+export function mountSystem() {
+    let summaryEl = null;
     const showSummary = () => {
         const p = getPack(chatPackId() || defaultPackId());
-        summaryEl.textContent = `In this chat: ${p.name}. ${summary(p)}`;
+        if (summaryEl) summaryEl.textContent = `In this chat: ${p.name}. ${summary(p)}`;
     };
-    const block = mountRulesTemplates(box.querySelector('.rd-sys-templates'), {
+    const block = mountRulesTemplates({
+        section: { id: 'rolldice', label: 'Roll Dice', icon: 'fa-dice-d20', order: 10 },
+        title: 'Game system',
         prefix: 'rd',
         intro: 'The active template is the game system for new chats; "This chat uses" can pick another one for the open chat. Roll Dice ships no game system: missing keys are filled in from Blank, or from another of your packs that "base" names by its id. The list under the box shows every key as it is used.',
         builtIns: BUILT_INS,
@@ -51,6 +43,11 @@ export function bindSystem(box) {
         inheritedLabel: 'Every key, with what the base fills in',
         chatRow: { label: 'This chat uses', get: chatPackId, set: (id) => { setChatPack(id); showSummary(); } },
     });
+    const head = document.createElement('div');
+    head.className = 'rd-sys-summary';
+    head.innerHTML = '<small>Used when you roll from a character sheet, and by Combat Mode. Rolling by hand works as before.</small><br><small class="rd-sys-now"></small>';
+    block.pane.prepend(head);
+    summaryEl = head.querySelector('.rd-sys-now');
     // the chat's choice changes when another chat opens
     const refresh = () => { block.refresh(); showSummary(); };
     const c = SillyTavern.getContext();

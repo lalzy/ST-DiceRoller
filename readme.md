@@ -18,6 +18,11 @@ https://github.com/lalzy/ST-DiceRoller
 
 Or install manually: copy this folder into `SillyTavern/data/default-user/extensions/` and reload SillyTavern.
 
+# Settings
+Most of the plugins settings can be found under: TopBar->Extension->Roll Dice
+
+However Rules are found under TTRPG Rules->Roll Dice.
+
 ## Usage
 
 1. Click the **✨ wand** next to the chat input → **Roll Dice**
@@ -26,8 +31,6 @@ Or install manually: copy this folder into `SillyTavern/data/default-user/extens
 4. Optionally set a **Versus** comparison and target number
 5. Click **Roll** (or press Enter). The result is inserted into your message
 6. Send as usual
-
-## Settings
 
 **Extensions → Roll Dice** has, per preset (Skill / Combat):
 

@@ -3,7 +3,7 @@
 Roll Dice holds two kinds of rule data:
 
 1. **Settings** for rolling by hand (Extensions → Roll Dice): dice per preset, critical totals, damage floors.
-2. **Game system packs** (Extensions → Roll Dice → Game system). They set how every roll made from a character sheet, and by Combat Mode, is rolled and read.
+2. **Game system packs** (Extensions → TTRPG Rules → Roll Dice). They set how every roll made from a character sheet, and by Combat Mode, is rolled and read.
 
 This file describes exactly what the code reads (`src/system/packs.js`, `src/system/resolve.js`, `src/system/pool.js`, `src/core/constants.js`).
 
@@ -31,7 +31,7 @@ There are two built-in packs: **Core d100** (`core-d100`, the default) and **Bla
 
 ### Making a custom pack
 
-1. In **Rules templates**, pick the built-in pack closest to your game and click **Duplicate to edit** (or the duplicate icon). Give it a name.
+1. In **Extensions → TTRPG Rules → Roll Dice**, pick the built-in pack closest to your game and click **Duplicate to edit** (or the duplicate icon). Give it a name.
 2. Change what you need in the box.
 3. Click **Save**. It is now the default for new chats; **This chat uses** picks a pack for the open chat only.
 
