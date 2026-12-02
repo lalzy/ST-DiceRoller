@@ -112,12 +112,6 @@ export async function openRollPopup(prefill = {}) {
         }
         if (st.tab === 'attack' && r.hits === 'auto') {
             const d = damageFor(ch, r);
-            if (!d && r.amount && Number(r.amount.n) > 0) {
-                // e.g. a healing potion: nothing to hit, only its amount to roll
-                const a = r.amount;
-                const args = { skill: `${ch.prefix ? `${ch.prefix} ` : ''}${r.name}${r.fx ? ` ${r.fx}` : ''}`, count: a.n, die: Number(a.sides) || 6, bonus: (Number(a.add) || 0) + st.mod };
-                return { kind: 'amount', r, entry, args, info: `Works automatically, so this rolls its amount: ${a.n}d${args.die}${signedAdd(args.bonus)}${r.fx ? ` ${r.fx}` : ''}` };
-            }
             if (!d) return { kind: 'auto', r, entry, args: null, info: `${r.name} works automatically; there is nothing to roll.` };
             const { minDamage, minInjury } = settings().damage;
             const dr = damageRoll(pack, ch, d, { mod: st.mod, vs: vsChar(), minDamage, minInjury });
@@ -257,9 +251,7 @@ export async function openRollPopup(prefill = {}) {
 
 /** Ask for a preset name (null = cancelled). */
 async function askName(c, suggested) {
-    const v = typeof c.callGenericPopup === 'function'
-        ? await c.callGenericPopup('Preset name', c.POPUP_TYPE.INPUT, suggested)
-        : globalThis.prompt?.('Preset name', suggested);
+    const v = await c.callGenericPopup('Preset name', c.POPUP_TYPE.INPUT, suggested);
     return typeof v === 'string' ? v.trim() : null;
 }
 

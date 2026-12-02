@@ -19,9 +19,7 @@
 //   armor     'reduce' (armor subtracts from damage) | 'class' (armor adds to the passive defense instead)
 //   damage    { multipliers: use wound multipliers from the sheet; bonus: { melee, ranged } stat roles whose modifier adds to damage,
 //               weapons: [{ match, stats }]: a weapon whose name or stat text holds the word `match` adds the best modifier of `stats` instead }
-//   stats     role → names a sheet may use for it (first = label). A pack that sets `stats` defines exactly its roles:
-//             any role names, and no others are added. The engine's own uses (strength, agility, mind, health, will, perception)
-//             are only filled in from the built-in pack when the pack leaves `stats` out.
+//   stats     role → names a sheet may use for it (first = label). The pack defines exactly its roles: any role names, no others.
 //   statMod   formula on `score` turning an attribute into the number rolled with ('score' = use it as is)
 //   modStats  [stat names] already modifiers: statMod leaves them as they are
 //   checks    { easy, normal, hard }: modifiers (under) or target numbers (over) for plain checks
@@ -32,7 +30,6 @@
 import { evalSkillFormula } from './formula.js';
 import { normalizeDiceExtras, normalizeSymbols, normalizeLevels, normalizeSpend, isPool, formulaOk } from './pool.js';
 
-export const STAT_ROLES = ['strength', 'agility', 'mind', 'health', 'will', 'perception'];
 
 /**
  * The empty built-in pack: no defense names, no stat names, no criticals, no modifiers. Every key a game needs is written in the pack itself; missing keys come from here.

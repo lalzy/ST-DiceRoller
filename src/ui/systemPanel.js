@@ -53,10 +53,8 @@ export function bindSystem(box) {
     });
     // the chat's choice changes when another chat opens
     const refresh = () => { block.refresh(); showSummary(); };
-    try {
-        const c = SillyTavern.getContext();
-        c.eventSource?.on?.(c.event_types?.CHAT_CHANGED, refresh);
-    } catch { /* ignore */ }
+    const c = SillyTavern.getContext();
+    c.eventSource.on(c.event_types.CHAT_CHANGED, refresh);
     document.addEventListener('rolldice:pack', showSummary);
     showSummary();
 }

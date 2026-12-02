@@ -1,6 +1,6 @@
 // Game system packs: storage (default + custom in settings, choice per chat) and the API other extensions use.
 import { MODULE } from '../core/constants.js';
-import { BUILT_IN, DEFAULT_PACK, STAT_ROLES, normalizePack } from './packs.js';
+import { BUILT_IN, DEFAULT_PACK, normalizePack } from './packs.js';
 import { test, read, describe, chance, statMod, statScore, statRole, evalStatMod, critLists, critBounds, diceText } from './resolve.js';
 import { isTemplateStore } from '../ui/rulesTemplates.js';
 
@@ -15,7 +15,7 @@ function store() {
     const s = all[MODULE].system && typeof all[MODULE].system === 'object' ? all[MODULE].system : (all[MODULE].system = {});
     if (!isTemplateStore(s.rulesTemplates)) {
         s.rulesTemplates = { active: DEFAULT_PACK.id, items: {} };
-        c.saveSettingsDebounced?.();
+        c.saveSettingsDebounced();
     }
     return s;
 }
@@ -31,7 +31,7 @@ export function packRules(p) {
 /** The rules templates (shared block): { active, items: { [id]: { name, rules } } }. active = the default pack. */
 export const templateStore = () => store().rulesTemplates;
 
-const save = () => ctx()?.saveSettingsDebounced?.();
+const save = () => { const c = ctx(); if (c) c.saveSettingsDebounced(); }; // no context: tests
 
 /** Built-in and custom packs: [{ id, name, builtIn }]. */
 const customEntries = () => Object.entries(templateStore().items).filter(([id, t]) => t && typeof t === 'object' && !BUILT_IN.some(b => b.id === id));
@@ -112,7 +112,6 @@ function announce() {
 export function systemApi() {
     return {
         version: 1,
-        roles: [...STAT_ROLES], // the roles the built-in packs name; a pack's own roles are the keys of pack.stats
         list: listPacks,
         get: getPack,
         active: activePack,

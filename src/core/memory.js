@@ -16,7 +16,7 @@ function store() {
     return m;
 }
 
-const save = () => ctx().saveSettingsDebounced?.();
+const save = () => ctx().saveSettingsDebounced();
 const same = (a, b) => a.label === b.label && a.kind === b.kind;
 
 /**
