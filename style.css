@@ -36,12 +36,17 @@
 .rd-tab + .rd-tab { border-left: 1px solid var(--SmartThemeBorderColor); }
 .rd-tab.rd-on { opacity: 1; font-weight: 700; background: var(--black30a); box-shadow: inset 0 -2px var(--SmartThemeQuoteColor); }
 .rd-body { display: flex; flex-direction: column; gap: 8px; }
-.rd-list { border: 1px solid var(--SmartThemeBorderColor); border-radius: 6px; max-height: 240px; overflow-y: auto; }
-.rd-list-group { font-size: .75em; text-transform: uppercase; opacity: .6; padding: 6px 8px 2px; }
+.rd-list { border: 1px solid var(--SmartThemeBorderColor); border-radius: 6px; max-height: 320px; overflow-y: auto; }
+.rd-list-group { font-size: .75em; text-transform: uppercase; opacity: .7; padding: 6px 8px 4px; cursor: pointer; user-select: none; border-top: 1px solid var(--SmartThemeBorderColor); }
+.rd-list-group:first-child { border-top: 0; }
+.rd-list-group:hover { opacity: 1; }
+.rd-list-group i { width: .8em; }
+.rd-list-group small { text-transform: none; opacity: .75; margin-left: 4px; }
 .rd-item { display: flex; justify-content: space-between; gap: 8px; padding: 4px 8px; cursor: pointer; }
 .rd-item:hover { background: var(--black30a); }
 .rd-item.rd-on { background: var(--black50a); outline: 1px solid var(--SmartThemeQuoteColor); outline-offset: -1px; }
-.rd-item-name { display: flex; flex-direction: column; min-width: 0; }
+.rd-item-name { display: flex; flex-direction: column; min-width: 0; flex: 1; }
+.rd-item .rd-tick { margin: 2px 2px 0 0; flex: none; cursor: pointer; }
 .rd-item-name small { opacity: .6; font-size: .8em; }
 .rd-item i { font-style: normal; font-family: var(--monoFontFamily, monospace); opacity: .8; white-space: nowrap; }
 .rd-empty { padding: 10px; opacity: .6; text-align: center; }
@@ -62,3 +67,8 @@
 .rd-foot { display: flex; justify-content: flex-end; }
 .rd-save { font-size: .85em; opacity: .7; cursor: pointer; }
 .rd-save:hover { opacity: 1; }
+.roll-dice-settings-hidden { display: flex; flex-direction: column; gap: 4px; margin-top: 10px; }
+.roll-dice-settings-hidden .rd-hid-text { white-space: pre-wrap; font-size: 0.85em; max-height: 30vh; overflow: auto; }
+.roll-dice-settings-requests { display: flex; flex-direction: column; gap: 4px; margin-top: 10px; }
+.roll-dice-settings-requests .rd-req-text { white-space: pre-wrap; font-size: 0.85em; max-height: 30vh; overflow: auto; }
+.mes_text .rd-req { display: inline-flex; gap: 6px; align-items: center; margin: 2px 0; padding: 3px 10px; width: auto; font-size: .95em; }

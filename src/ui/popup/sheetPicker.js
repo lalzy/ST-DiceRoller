@@ -84,14 +84,14 @@ export function defaultDc(pack, tab, vs) {
  * under: the dice must come in at or under the value; over: dice + value must meet the target number (dc).
  * @returns {{ args: object, info: string }}
  */
-export function testRoll(pack, ch, r, { mod = 0, dc = null, vs = null, tab = 'check' } = {}) {
+export function testRoll(pack, ch, r, { mod = 0, dc = null, vs = null, tab = 'check', note = '' } = {}) {
     const prefix = ch.prefix ? `${ch.prefix} ` : '';
     const modTxt = mod ? ` ${signedAdd(mod)}` : '';
     const value = (Number(r.target) || 0) + mod;
     const cl = critLists(pack, value);
     const crit = pack.crit.mode === 'none' ? { critSuccess: '', critFail: '' } : { critSuccess: cl.success, critFail: cl.failure, natural: pack.crit.mode === 'natural' };
     const at = tab === 'attack' && vs ? ` at ${plainName(vs)}` : '';
-    const skill = `${prefix}${r.name}${modTxt}${at}`;
+    const skill = `${prefix}${r.name}${modTxt}${note ? ` (${note})` : ''}${at}`;
     const args = { skill, count: pack.dice.count, die: pack.dice.die, crit };
     // custom faces, pools, kept dice, mixed kinds: the pack rolls it (buildRollText hands it to the game system)
     if (isExtended(pack)) {
@@ -125,4 +125,17 @@ export function damageRoll(pack, ch, r, { mod = 0, vs = null, minDamage = '', mi
     const args = { skill: `${prefix}${r.name}`, count: flat ? 1 : r.n, die: Number(r.sides) || 6, damage, flat };
     const info = `${flat ? `flat ${add}` : `${r.n}d${args.die}${moreOf(r)}${signedAdd(add)}`}${r.type ? ` ${r.type}` : ''}${soak ? ` vs armor ${damage.dr}` : ''}`;
     return { args, info };
+}
+
+/** The character's modifiers it can switch on for a check (reaction modifiers…): [{ group, name, mod, note }]. */
+export const modifierList = (ch) => (Array.isArray(ch?.modifiers) ? ch.modifiers : [])
+    .filter(m => m && String(m.name || '').trim() && Number.isFinite(Number(m.mod)))
+    .map(m => ({ group: String(m.group || 'Modifiers'), name: String(m.name).trim(), mod: Math.trunc(Number(m.mod)), note: String(m.note || '') }));
+
+/** The entry of `list` a name asks for: the same name, else one that starts with it or holds it as a word (case ignored). */
+export function findByName(list, name) {
+    const want = lc(name);
+    if (!want) return null;
+    return list.find(r => lc(r.name) === want) || list.find(r => lc(r.name).startsWith(want))
+        || list.find(r => new RegExp(`\\b${want.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`).test(lc(r.name))) || null;
 }

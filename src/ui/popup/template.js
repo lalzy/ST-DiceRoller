@@ -1,7 +1,8 @@
 // Popup markup. Rendered from the popup's view state (see index.js); all text is escaped.
 import { DIE_TYPES, COMPARATORS } from '../../core/constants.js';
 import { esc } from '../../core/html.js';
-import { listFor, valueText, attackMeta, groupOf, plainName } from './sheetPicker.js';
+import { listFor, valueText, attackMeta, groupOf, plainName, modifierList } from './sheetPicker.js';
+import { signedAdd } from '../../rolls/dice.js';
 
 export const TAB_LABEL = { check: 'Check', attack: 'Attack', damage: 'Damage', custom: 'Custom dice' };
 const CMP_LABEL = { '>': '> over', '>=': '≥ meet or beat', '<': '< under', '<=': '≤ roll under' };
@@ -43,21 +44,52 @@ function manualHtml(m) {
       </div>`;
 }
 
-/** The list of picks for a sheet tab, grouped, filtered by the search text. */
+/** Whether a category is open: a search shows every match; otherwise what the user opened (v.open). */
+const isOpen = (v, g) => !!v.filter.trim() || v.open.has(`${v.tab}:${g}`);
+
+const groupHead = (v, g, n, on) => `<div class="rd-list-group${isOpen(v, g) ? ' rd-open' : ''}" data-act="grp" data-g="${esc(g)}" role="button" tabindex="0">
+          <i class="fa-solid fa-caret-${isOpen(v, g) ? 'down' : 'right'}"></i> ${esc(g)} <small>${n}${on ? ` · ${on} picked` : ''}</small></div>`;
+
+/**
+ * The list of picks for a sheet tab, in collapsible categories, filtered by the search text. On the Check tab several
+ * can be picked (the box on each row), and the character's modifiers (reaction modifiers…) are categories too.
+ */
 export function listHtml(v) {
     const f = v.filter.trim().toLowerCase();
-    const items = listFor(v.tab, v.char, v.defenses).map((r, i) => ({ r, i })).filter(({ r }) => !f || `${r.name} ${r.group || ''} ${r.item || ''}`.toLowerCase().includes(f));
-    if (!items.length) return `<div class="rd-empty">${f ? 'Nothing matches.' : v.tab === 'check' ? 'This sheet has nothing to roll.' : `No ${TAB_LABEL[v.tab].toLowerCase()} rolls on this sheet.`}</div>`;
-    let last = null;
-    return items.map(({ r, i }) => {
-        const g = groupOf(v.tab, r);
-        const head = g !== last ? `<div class="rd-list-group">${esc(g)}</div>` : '';
-        last = g;
-        const meta = v.tab === 'attack' ? attackMeta(r) : (r.note && v.tab !== 'damage' ? String(r.note) : '');
-        const on = v.pickIndex === i ? ' rd-on' : '';
-        return `${head}<div class="rd-item${on}" data-act="pick" data-i="${i}" title="Double-click to roll">
-          <span class="rd-item-name">${esc(r.name)}${meta ? `<small>${esc(meta)}</small>` : ''}</span><i>${esc(valueText(v.pack, v.tab, r))}</i></div>`;
-    }).join('');
+    const hit = (txt) => !f || txt.toLowerCase().includes(f);
+    const items = listFor(v.tab, v.char, v.defenses).map((r, i) => ({ r, i })).filter(({ r }) => hit(`${r.name} ${r.group || ''} ${r.item || ''}`));
+    const mods = v.tab === 'check' ? modifierList(v.char).map((m, i) => ({ m, i })).filter(({ m }) => hit(`${m.name} ${m.group} ${m.note}`)) : [];
+    if (!items.length && !mods.length) return `<div class="rd-empty">${f ? 'Nothing matches.' : v.tab === 'check' ? 'This sheet has nothing to roll.' : `No ${TAB_LABEL[v.tab].toLowerCase()} rolls on this sheet.`}</div>`;
+    const multi = v.tab === 'check';
+    const groups = new Map();
+    for (const x of items) { const g = groupOf(v.tab, x.r) || 'Other'; if (!groups.has(g)) groups.set(g, []); groups.get(g).push(x); }
+    const out = [];
+    for (const [g, rows] of groups) {
+        const on = rows.filter(({ i }) => v.picked.includes(i)).length;
+        out.push(groupHead(v, g, rows.length, on));
+        if (!isOpen(v, g)) continue;
+        for (const { r, i } of rows) {
+            const meta = v.tab === 'attack' ? attackMeta(r) : (r.note && v.tab !== 'damage' ? String(r.note) : '');
+            const sel = v.picked.includes(i);
+            out.push(`<div class="rd-item${sel ? ' rd-on' : ''}" data-act="pick" data-i="${i}" title="Click: roll this. Double-click: roll it now.${multi ? ' The box: add it to the checks rolled together.' : ''}">
+          ${multi ? `<input type="checkbox" class="rd-tick" data-act="tick" data-i="${i}"${sel ? ' checked' : ''} title="Roll this too" tabindex="-1">` : ''}
+          <span class="rd-item-name">${esc(r.name)}${meta ? `<small>${esc(meta)}</small>` : ''}</span><i>${esc(valueText(v.pack, v.tab, r))}</i></div>`);
+        }
+    }
+    const mgroups = new Map();
+    for (const x of mods) { if (!mgroups.has(x.m.group)) mgroups.set(x.m.group, []); mgroups.get(x.m.group).push(x); }
+    for (const [g, rows] of mgroups) {
+        const on = rows.filter(({ m }) => v.mods.includes(m.name)).length;
+        out.push(groupHead(v, g, rows.length, on));
+        if (!isOpen(v, g)) continue;
+        for (const { m, i } of rows) {
+            const sel = v.mods.includes(m.name);
+            out.push(`<div class="rd-item rd-mod${sel ? ' rd-on' : ''}" data-act="modt" data-i="${i}" title="Add this modifier to the roll">
+          <input type="checkbox" class="rd-tick" data-act="modt" data-i="${i}"${sel ? ' checked' : ''} tabindex="-1">
+          <span class="rd-item-name">${esc(m.name)}${m.note ? `<small>${esc(m.note)}</small>` : ''}</span><i>${esc(signedAdd(m.mod) || '+0')}</i></div>`);
+        }
+    }
+    return out.join('');
 }
 
 function sheetHtml(v) {
@@ -74,7 +106,7 @@ function sheetHtml(v) {
       <div class="rd-field"><label>${esc(v.tab === 'attack' && v.pack.defense.model === 'passive' ? v.pack.defense.passiveName : v.pack.labels.target)}</label>
         <input class="text_pole" type="number" step="1" data-f="dc" value="${esc(v.dc)}" placeholder="${esc(v.dcDefault ?? '')}"></div>` : '';
     return `
-      <input class="text_pole rd-filter" type="search" data-f="filter" value="${esc(v.filter)}" placeholder="Filter…" autocomplete="off">
+      <input class="text_pole rd-filter" type="search" data-f="filter" value="${esc(v.filter)}" placeholder="Search…" autocomplete="off">
       <div class="rd-list">${listHtml(v)}</div>
       <div class="rd-row">${target}${dc}
         <div class="rd-field"><label>Modifier</label>${stepper('mod', v.mod, 'Situational modifier')}</div></div>`;
@@ -90,6 +122,9 @@ export function bodyHtml(v) {
     return `
       <div class="rd-head"><span><i class="fa-solid fa-dice"></i> Roll Dice</span><small title="Game system for this chat">${esc(v.pack.name)}</small></div>
       ${chipsHtml(v)}
+      <div class="rd-field"><label>Rolling for <small>(optional)</small></label>
+        <input class="text_pole" type="text" data-f="for" value="${esc(v.rollingFor)}" placeholder="e.g. bribe the gate guard" autocomplete="off"></div>
+      ${v.request ? `<div class="rd-note">The story asks for this roll. Change the check or the modifiers if you disagree.${v.request.missing.length ? ` Not on your sheet: ${esc(v.request.missing.join(', '))}.` : ''}</div>` : ''}
       ${chars}
       ${tabs}
       <div class="rd-body">${v.tab === 'custom' ? manualHtml(v.manual) : sheetHtml(v)}</div>

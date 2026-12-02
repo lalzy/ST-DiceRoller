@@ -4,12 +4,15 @@ import { rollDie } from './rolls/dice.js';
 import { insertIntoInput, sendRoll } from './ui/input.js';
 import { openRollPopup } from './ui/popup/index.js';
 import { systemApi } from './system/index.js';
+import { lastHidden } from './hidden/hiddenDice.js';
+import { parseRequests, requestPrompt } from './request/rollRequest.js';
 
 /** Public API exposed as window.RollDice for other extensions (e.g. NPC Book, Combat Mode). */
 export function createApi() {
     return {
-        version: 5,
-        /** Open the roll popup, optionally prefilled: { preset, skill, target, cmp, count, die, rules, character, rollable }. */
+        version: 7,
+        /** Open the roll popup, optionally prefilled: { preset, skill, target, cmp, count, die, rules, character, rollable },
+         *  or (version 7+) { request: { checks: [names], for, modifiers: [names], mod, dc, character } }. */
         open: (prefill) => openRollPopup(prefill).catch(e => console.error('[RollDice]', e)),
         /** Register a provider of characters and their rollable stats (see core/sources.js). */
         registerSource,
@@ -29,5 +32,11 @@ export function createApi() {
         combatActive,
         /** Game system packs (version 4+): how checks are rolled and read. See src/system/. */
         system: systemApi(),
+        /** Hidden dice (version 6+): last() → the secret roll put in the prompt for the current reply { text, roll, pack, at }. */
+        hidden: { last: lastHidden },
+        /** Roll requests (version 7+): open the roll window for a request (as the LLM's [[roll: …]] does); read requests in a text; the prompt text. */
+        request: (req) => openRollPopup({ request: req }).catch(e => console.error('[RollDice]', e)),
+        parseRequests,
+        requestPrompt,
     };
 }
